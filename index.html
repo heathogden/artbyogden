@@ -353,6 +353,25 @@
   .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white; padding: 10px 18px; border-radius: 24px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 200; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
 
+  /* === EVENT BAR + CLOSE DAY === */
+  .brand-btn { background: none; border: none; color: white; text-align: left; cursor: pointer; padding: 4px 0; font-family: inherit; min-height: 44px; }
+  .brand-btn .brand-event { display: block; font-size: 15px; font-weight: 700; margin-top: 1px; }
+  .brand-btn .brand-event .edit-hint { font-size: 11px; opacity: 0.7; font-weight: 500; margin-left: 4px; }
+  .cd-files { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+  .cd-file-btn { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: white; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; font-family: inherit; }
+  .cd-file-btn:active { background: #eee; }
+  .cd-past { font-size: 13px; border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+  .cd-past-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px dashed var(--border-soft); }
+  .cd-past-row .btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .event-total { background: var(--green-light); color: var(--primary); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 10px 0; line-height: 1.5; }
+
+  .ver-btns { display:grid; grid-template-columns: repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  .ver-btns button { padding:10px 4px; border:2px solid var(--border); background:white; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .ver-btns button.on { border-color: var(--primary); background: var(--green-light); color: var(--primary); }
+  .code-input { font-size:28px !important; font-weight:700; text-transform:uppercase; text-align:center; letter-spacing:2px; padding:10px !important; border:2px solid var(--border) !important; }
+  .price-pick { display:grid; grid-template-columns: repeat(5,1fr); gap:6px; margin-bottom:12px; }
+  .price-pick button { padding:16px 4px; border:1px solid var(--border); background:white; border-radius:8px; font-size:18px; font-weight:700; color:var(--primary); cursor:pointer; font-family:inherit; }
+  .show-cb { width:18px; height:18px; vertical-align:middle; margin-right:6px; accent-color: var(--primary); }
   .empty { text-align: center; padding: 2rem; color: var(--ink3); font-size: 13px; }
 
   @media (min-width: 700px) {
@@ -368,7 +387,10 @@
 
 <div class="app-header">
   <div class="topbar">
-    <div class="brand">Art by Ogden · Booth App</div>
+    <button class="brand-btn" id="event-btn" title="Event name &amp; tax rate">
+      <span class="brand">Art by Ogden · Booth App</span>
+      <span class="brand-event" id="event-label">Set event…</span>
+    </button>
     <button class="practice-toggle" id="practice-toggle">Practice: OFF</button>
   </div>
 
@@ -437,7 +459,7 @@
         <table style="min-width:780px">
           <thead>
             <tr>
-              <th style="width:22%">Item</th>
+              <th style="width:22%">☑ Item (☑ = on Tracker)</th>
               <th style="width:9%">Type</th>
               <th style="width:8%">Price</th>
               <th style="width:8%">Cost</th>
@@ -571,7 +593,7 @@
 
     <div class="card">
       <div class="card-title">Tax notes</div>
-      <p style="font-size:13px;color:var(--ink2);line-height:1.6">Prices are tax-inclusive at the booth. Tax to remit is back-calculated as <code>gross × rate / (1 + rate)</code>. Current rate: <strong>7.65%</strong> (Orem, Utah County). Change <code>TAX_RATE</code> at the top of the script if you sell in a different city — e.g., West Jordan was 7.45%. The Day Summary in the Tracker tab shows the back-calculated tax to remit at the current rate.</p>
+      <p style="font-size:13px;color:var(--ink2);line-height:1.6">Prices are tax-inclusive at the booth. Tax to remit is back-calculated as <code>gross × rate / (1 + rate)</code>. Current rate: <strong id="plan-tax-rate">7.65%</strong>. Set the rate for each event by tapping the event name in the green top bar (Orem/Utah County 7.65% · West Jordan 7.45% · Columbus/Franklin County OH 8.0%). Each sale stores the rate it was rung up at. The Day Summary in the Tracker tab shows the back-calculated tax to remit at the current rate.</p>
       <p style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.6">Tax collected is not income — it must be remitted to the Utah State Tax Commission. Bank statement is the source of truth for payment-method totals; use it (not the Tracker) to reconcile after the event.</p>
     </div>
 
@@ -598,6 +620,7 @@
 <!-- pos footer (visible on tracker tab only) -->
 <footer class="pos-footer">
   <button class="footer-btn" id="undo-sale-btn" disabled>↶ Undo Sale</button>
+  <button class="footer-btn" id="wanted-btn">★ Wanted</button>
   <button class="footer-btn" id="summary-btn">Day Summary</button>
   <button class="footer-btn primary" id="close-day-btn">✓ Close Day</button>
   <button class="footer-btn" id="reset-btn">Reset Day</button>
@@ -731,6 +754,117 @@
   </div>
 </div>
 
+<div class="modal-bg" id="event-modal">
+  <div class="modal">
+    <h2>Event setup</h2>
+    <div class="sub">Set this before the first sale of an event. The tax rate applies to new sales only.</div>
+    <div class="edit-field">
+      <label>Event name</label>
+      <input type="text" id="event-name-input" style="font-size:16px;padding:10px 12px;border:2px solid var(--border);border-radius:8px;width:100%;font-family:inherit" placeholder="e.g. ESA 2026 Columbus">
+    </div>
+    <div class="edit-field">
+      <label>Sales tax rate (%) — combined state + local</label>
+      <input type="number" inputmode="decimal" step="0.01" min="0" max="20" id="event-tax-input" placeholder="7.65">
+    </div>
+    <div class="quick-discount" style="grid-template-columns:repeat(3,1fr)">
+      <button data-rate="7.65">Orem 7.65</button>
+      <button data-rate="7.45">W. Jordan 7.45</button>
+      <button data-rate="8.00">Columbus 8.00</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:10px;font-size:14px;margin:10px 0">
+      <input type="checkbox" id="event-addons" style="width:20px;height:20px;accent-color:var(--primary)"> Offer mat / frame add-ons
+    </label>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:8px">Choose which items appear on the Tracker with the ☑ boxes in the Inventory tab.</div>
+    <div class="edit-actions" style="grid-template-columns:1fr;margin-top:8px">
+      <button class="edit-save" id="event-save">Save</button>
+    </div>
+    <button class="modal-cancel" style="margin-top:8px" onclick="closeModal('event-modal')">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="print-modal">
+  <div class="modal">
+    <h2 id="print-title">Print 5x7</h2>
+    <div class="sub">Binder code (page + letter, e.g. 13H). Optional — skip if busy.</div>
+    <div class="edit-field">
+      <input type="text" id="print-code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="13H" maxlength="5">
+      <div class="price-hint" id="print-code-hint" style="margin-top:4px"></div>
+    </div>
+    <div class="edit-field"><label>Version</label></div>
+    <div class="ver-btns" id="print-vers">
+      <button data-v="Standard" class="on">Standard</button>
+      <button data-v="Sci name">Sci name</button>
+      <button data-v="Big crop">Big crop</button>
+      <button data-v="Small crop">Small crop</button>
+      <button data-v="Background">Background</button>
+      <button data-v="Other">Other</button>
+    </div>
+    <div class="edit-actions">
+      <button class="edit-remove" id="print-skip" style="color:var(--ink2);border-color:var(--border)">Skip code</button>
+      <button class="edit-save" id="print-add">Add</button>
+    </div>
+    <button class="modal-cancel" style="margin-top:8px" onclick="closeModal('print-modal')">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="pricepick-modal">
+  <div class="modal">
+    <h2 id="pricepick-title">Mini original</h2>
+    <div class="sub">Pick this piece's price (tax-inclusive).</div>
+    <div class="price-pick" id="pricepick-btns"></div>
+    <button class="modal-cancel" onclick="closeModal('pricepick-modal')">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="wanted-modal">
+  <div class="modal">
+    <h2>★ Wanted log</h2>
+    <div class="sub">Something a customer asked for that you don't have here. Goes on the Close Day report.</div>
+    <div class="edit-field">
+      <label>What they wanted</label>
+      <input type="text" id="wanted-what" style="font-size:16px;padding:10px 12px;border:2px solid var(--border);border-radius:8px;width:100%;font-family:inherit" placeholder="e.g. 13H in 8x10 · dragonfly mug · luna moth original">
+    </div>
+    <div class="edit-field">
+      <label>Note / contact (optional)</label>
+      <input type="text" id="wanted-note" style="font-size:16px;padding:10px 12px;border:2px solid var(--border);border-radius:8px;width:100%;font-family:inherit" placeholder="e.g. would buy 2 · follows @artbyogden">
+    </div>
+    <div class="edit-actions" style="grid-template-columns:1fr">
+      <button class="edit-save" id="wanted-save">Save</button>
+    </div>
+    <div class="summary-list" id="wanted-list" style="margin-top:10px"></div>
+    <button class="modal-cancel" style="margin-top:8px" onclick="closeModal('wanted-modal')">Close</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="closeday-modal">
+  <div class="modal">
+    <div id="cd-confirm">
+      <h2>Close Day</h2>
+      <div class="sub" id="cd-sub"></div>
+      <div class="edit-field">
+        <label>Event name (goes on the report)</label>
+        <input type="text" id="cd-event-input" style="font-size:16px;padding:10px 12px;border:2px solid var(--border);border-radius:8px;width:100%;font-family:inherit">
+      </div>
+      <div id="cd-stats"></div>
+      <div class="info-bar info-gold" style="margin-top:10px;font-size:12px">Downloads 3 files (report, sales CSV, inventory JSON), then clears today's sales so tomorrow starts fresh. The day is archived in the app — you can re-download its files anytime from this screen.</div>
+      <div class="edit-actions" style="grid-template-columns:1fr">
+        <button class="edit-save" id="cd-go">✓ Close Day &amp; Download 3 Files</button>
+      </div>
+      <button class="modal-cancel" style="margin-top:8px" onclick="closeModal('closeday-modal')">Cancel</button>
+    </div>
+    <div id="cd-done" style="display:none">
+      <h2>✓ Day closed</h2>
+      <div class="sub" id="cd-done-sub"></div>
+      <div id="cd-done-total"></div>
+      <div style="font-size:13px;color:var(--ink2)">Didn't see 3 downloads? Tap to save each again:</div>
+      <div class="cd-files" id="cd-done-files"></div>
+      <div style="font-size:12px;color:var(--ink3)">Upload the JSON to Claude to sync inventory to GitHub.</div>
+      <button class="modal-cancel" style="margin-top:10px" onclick="closeModal('closeday-modal')">Done</button>
+    </div>
+    <div class="cd-past" id="cd-past"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -741,7 +875,8 @@
    - Tax-INCLUSIVE prices
    ============================================================ */
 
-const TAX_RATE = 0.0765;  // Orem, Utah County combined rate (was 0.0745 for West Jordan).
+const DEFAULT_TAX_RATE = 0.0765;  // Orem, Utah County combined rate (was 0.0745 for West Jordan).
+let TAX_RATE = DEFAULT_TAX_RATE;   // Overridden per event from state.taxRate (Event setup — tap top bar).
 
 /* ---------- GitHub inventory sync ----------
    On startup the app fetches the canonical inventory JSON from GitHub.
@@ -756,7 +891,7 @@ const STORAGE_KEY = 'artbyogden_app_v3';
 /* Source of truth: Master_Inventory.xlsx · update before each event */
 const INVENTORY_SEED = [
   // Originals — per-piece pricing, set on each new piece
-  { sku: 'orig-4x6',         name: 'Original 4x6',           type: 'Original',   price: 25,  cost: null,  qty: 5,   reorderAt: 1,  vendor: 'Heath',                       notes: 'Per-piece pricing. Counted 2026-05-09 at 6; -1 sold at Orem 5/13.', addons: ['matt-sm','frame'] },
+  { sku: 'orig-4x6',         name: 'Original 4x6', priceOptions: [5,10,15,20,25],           type: 'Original',   price: 25,  cost: null,  qty: 5,   reorderAt: 1,  vendor: 'Heath',                       notes: 'Per-piece pricing. Counted 2026-05-09 at 6; -1 sold at Orem 5/13.', addons: ['matt-sm','frame'] },
   { sku: 'orig-5x7',         name: 'Original 5x7',           type: 'Original',   price: 40,  cost: null,  qty: 0,   reorderAt: 1,  vendor: 'Heath',                       notes: 'Per-piece pricing. Counted 2026-05-09.', addons: ['matt-sm','frame'] },
   { sku: 'orig-9x6',         name: 'Original 9x6',           type: 'Original',   price: 50,  cost: null,  qty: 20,  reorderAt: 1,  vendor: 'Heath',                       notes: 'Commissions $75 · ~1.5hr fast pieces. Counted 2026-05-09.', addons: ['matt-sm','frame'] },
   { sku: 'orig-9x12',        name: 'Original 9x12',          type: 'Original',   price: 100, cost: null,  qty: 28,  reorderAt: 2,  vendor: 'Heath',                       notes: 'Counted 2026-05-09 at 30. -1 to Brianna Jones 5/12. -1 sold $80 at Orem 5/13. Now 28.', addons: ['matt-lg','frame'] },
@@ -783,6 +918,7 @@ const INVENTORY_SEED = [
   { sku: 'book-the-orders',  name: 'The Orders (book)',      type: 'Book',       price: 30,  cost: 8.665, qty: 185, reorderAt: 30, vendor: 'QinPrinting',                 notes: '2nd printing 200 copies. -3 May 2, -4 May 5 workshop, -1 Orem 5/13. Now 185.' },
   // Merch
   { sku: 'magnet',           name: 'Magnet',                 type: 'Merch',      price: 10,  cost: 5,     qty: 10,  reorderAt: 4,  vendor: 'Heath',                       notes: 'Mixed: 6 free (art show) + 4 from Persnickety #43292899. Price raised $5 → $10 on 2026-05-12 to cover $5/unit marginal cost. 50% margin.' },
+  { sku: 'bookmark',         name: 'Bookmark',               type: 'Merch',      price: 5,   cost: null,  qty: 50,  reorderAt: 10, vendor: '',                            notes: 'Added 2026-11-06 for ESA Columbus (50 brought).' },
   // Commission (not in tracker tile, tracked here only)
   { sku: 'commission-9x6',   name: 'Commission 9x6',         type: 'Commission', price: 75,  cost: null,  qty: null,reorderAt: null, vendor: 'Heath',                     notes: '50% deposit at event · balance $37.50 on delivery.' },
 ];
@@ -868,6 +1004,12 @@ let state = {
   checklist: {},         // key -> bool
   plan: { booth: 0, other: 0 },
   lastSyncedAt: null,    // ISO string of last GitHub sync
+  eventName: '',         // current event label (Event setup)
+  taxRate: null,         // current event tax rate (decimal); null = DEFAULT_TAX_RATE
+  closedDays: [],
+  hiddenSkus: [],        // event kit: SKUs hidden from the Tracker (Inventory tab ☑ boxes)
+  addonsEnabled: true,   // mat/frame add-on popup on Originals/Prints
+  wantedToday: [],       // wanted-log entries since last Close Day        // archive of closed days: { id, date, eventName, taxRate, closedAt, sales, auto }
   // practice
   practiceMode: false,
   practiceInv: {},
@@ -875,11 +1017,48 @@ let state = {
   practiceSales: [],
 };
 loadState();
+if (!Array.isArray(state.closedDays)) state.closedDays = [];
 if (state.date !== todayStr()) {
-  // New day — keep inventory + movements; reset cart and sales
+  // New day — keep inventory + movements. Unclosed sales are ARCHIVED (never deleted),
+  // so a forgotten Close Day can still be exported from the Close Day screen.
+  if ((state.sales && state.sales.length > 0) || (state.wantedToday && state.wantedToday.length > 0)) {
+    archiveDay(state.sales || [], state.date, true);
+  }
   state.cart = [];
   state.sales = [];
   state.date = todayStr();
+  saveState();
+}
+// One-shot preset for ESA 2026 (Columbus OH, Franklin County 8.0% since Apr 2025)
+if (!state.migrations.esaPreset_202611) {
+  if (!state.eventName) state.eventName = 'ESA 2026 Columbus';
+  state.taxRate = 0.08;
+  state.migrations.esaPreset_202611 = 'applied';
+  saveState();
+}
+if (typeof state.taxRate === 'number' && state.taxRate >= 0 && state.taxRate < 0.25) TAX_RATE = state.taxRate;
+if (!Array.isArray(state.hiddenSkus)) state.hiddenSkus = [];
+if (!Array.isArray(state.wantedToday)) state.wantedToday = [];
+if (typeof state.addonsEnabled !== 'boolean') state.addonsEnabled = true;
+ensureEsaKit();
+function ensureEsaKit() {
+  // One-shot ESA 2026 event kit: add Bookmark (50), 4x6 original price picker, hide unpacked SKUs, add-ons off.
+  if (!state.migrations) state.migrations = {};
+  const bm = state.inventory.find(p => p.sku === 'bookmark');
+  if (!bm) {
+    const seed = INVENTORY_SEED.find(p => p.sku === 'bookmark');
+    state.inventory.push(JSON.parse(JSON.stringify(seed)));
+    if (state.inv['bookmark'] == null) state.inv['bookmark'] = seed.qty;
+    if (state.practiceInv['bookmark'] == null) state.practiceInv['bookmark'] = seed.qty;
+    if (!state.migrations.esaKit_202611) logMovement('bookmark', 'Add SKU', seed.qty, 'Added "Bookmark" — 50 brought to ESA 2026');
+  }
+  const o4 = state.inventory.find(p => p.sku === 'orig-4x6');
+  if (o4 && !o4.priceOptions) o4.priceOptions = [5,10,15,20,25];
+  if (!state.migrations.esaKit_202611) {
+    state.hiddenSkus = ['print-4x6','print-11x14p','giclee-11x14','giclee-16x20','mug-11oz','journal-field','magnet'];
+    state.addonsEnabled = false;
+    state.migrations.esaKit_202611 = 'applied';
+  }
   saveState();
 }
 
@@ -900,11 +1079,14 @@ if (state.date !== todayStr()) {
     // Merge: remote inventory + movements win; today's sales stay
     if (Array.isArray(remote.inventory) && remote.inventory.length > 0) {
       // Rebuild state.inventory and state.inv from remote
+      const localOnly = state.inventory.filter(lp => !remote.inventory.some(rp => rp.sku === lp.sku));
+      const localById = {}; state.inventory.forEach(lp => localById[lp.sku] = lp);
       state.inventory = remote.inventory.map(p => {
         // Preserve addons from seed if not in remote
         const seed = INVENTORY_SEED.find(s => s.sku === p.sku);
-        return Object.assign({}, seed || {}, p, { qty: p.onHand });
-      });
+        const keep = localById[p.sku] && localById[p.sku].priceOptions ? { priceOptions: localById[p.sku].priceOptions } : {};
+        return Object.assign({}, seed || {}, keep, p, { qty: p.onHand });
+      }).concat(localOnly);
       remote.inventory.forEach(p => { state.inv[p.sku] = p.onHand; });
     }
     if (Array.isArray(remote.movements)) {
@@ -927,7 +1109,11 @@ function _setCart(arr)  { if (state.practiceMode) state.practiceCart  = arr; els
 function _setSales(arr) { if (state.practiceMode) state.practiceSales = arr; else state.sales = arr; }
 
 /* ---------- Helpers ---------- */
-function todayStr() { return new Date().toISOString().slice(0,10); }
+// LOCAL calendar date (YYYY-MM-DD). Was UTC via toISOString(), which rolled the day over
+// at 5 pm in Utah / 7 pm in Ohio and wiped unclosed sales on the next app load.
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function shortDate(iso) { const p = String(iso || '').split('-'); return p.length === 3 ? `${+p[1]}/${+p[2]}` : String(iso || ''); }
+function saleId(sale, date) { return `${shortDate(date)}-#${sale.n}`; }
 function nowTimeStr() { const d = new Date(); return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
 function money(n) { return '$' + Number(n||0).toFixed(2); }
 function uid() { return Math.random().toString(36).slice(2,10); }
@@ -1157,7 +1343,7 @@ document.getElementById('tab-nav').addEventListener('click', (e) => {
 /* ============================================================
    TRACKER (POS) — same UX as v2
    ============================================================ */
-function addToCart(sku, addonIds = []) {
+function addToCart(sku, addonIds = [], opts = {}) {
   const prod = findProduct(sku);
   if (!prod) return;
   const inv = _inv();
@@ -1165,22 +1351,28 @@ function addToCart(sku, addonIds = []) {
   const ups = unitsPerSaleFor(prod);
   if ((inv[invSku] || 0) < ups) { toast('Out of stock'); return; }
   const addonPrice = addonIds.reduce((sum, id) => sum + (ADDONS[id]?.price || 0), 0);
-  const suggestedUnitPrice = prod.price + addonPrice;
+  const suggestedUnitPrice = (opts.price != null ? opts.price : prod.price) + addonPrice;
   const unitPrice = suggestedUnitPrice;
   const addonLabel = addonIds.map(id => ADDONS[id].name).join(' + ');
-  const displayName = addonLabel ? `${prod.name} + ${addonLabel}` : prod.name;
+  const itemLabel = addonLabel ? `${prod.name} + ${addonLabel}` : prod.name;
+  const code = opts.code || '';
+  const version = opts.version || '';
+  const tag = code ? ` · ${code}${version && version !== 'Standard' ? ' ' + version : ''}` : '';
+  const displayName = itemLabel + tag;
   const cart = _cart();
   const existing = cart.find(l =>
     l.sku === sku &&
     JSON.stringify(l.addons) === JSON.stringify(addonIds) &&
-    l.unitPrice === l.suggestedUnitPrice
+    l.unitPrice === l.suggestedUnitPrice &&
+    l.suggestedUnitPrice === suggestedUnitPrice &&
+    (l.paintingCode || '') === code && (l.version || '') === version
   );
   if (existing) {
     // Adding one more would require (existing.qty + 1) * ups units total
     if ((inv[invSku] || 0) < (existing.qty + 1) * ups) { toast('Not enough stock'); return; }
     existing.qty += 1;
   } else {
-    cart.push({ sku, name: prod.name, displayName, type: prod.type, basePrice: prod.price, addons: addonIds, suggestedUnitPrice, unitPrice, qty: 1, custom: false });
+    cart.push({ sku, name: prod.name, displayName, itemLabel, paintingCode: code, version, type: prod.type, basePrice: prod.price, addons: addonIds, suggestedUnitPrice, unitPrice, qty: 1, custom: false });
   }
   saveState(); render(); toast(`Added ${displayName}`);
 }
@@ -1221,6 +1413,7 @@ function checkout(method) {
     n: sales.length + 1,
     time: nowTimeStr(),
     items, total: +total.toFixed(2), tax, net, method,
+    date: state.date, taxRate: TAX_RATE,
     practice: state.practiceMode
   };
   sales.push(sale);
@@ -1232,10 +1425,11 @@ function checkout(method) {
     const unitsOut = l.qty * ups;
     inv[invSku] = Math.max(0, (inv[invSku] || 0) - unitsOut);
     const bundleSuffix = prod && prod.bundleOf ? ` [${prod.name} bundle, -${ups}/sale]` : '';
-    logMovement(invSku, 'Sale', -unitsOut, `Sale #${sale.n} (${method})${bundleSuffix}`);
+    const codeSuffix = l.paintingCode ? ` [${l.paintingCode}${l.version && l.version !== 'Standard' ? ' ' + l.version : ''}]` : '';
+    logMovement(invSku, 'Sale', -unitsOut, `Sale #${sale.n} (${method})${bundleSuffix}${codeSuffix}`);
   });
   _setCart([]); saveState(); render();
-  toast(`${state.practiceMode ? '[Practice] ' : ''}Sale #${sale.n} · ${money(total)} · ${method}`);
+  toast(`${state.practiceMode ? '[Practice] ' : ''}Sale ${saleId(sale, state.date)} · ${money(total)} · ${method}`);
 }
 
 function confirmAction(title, sub, onYes) {
@@ -1293,6 +1487,7 @@ function render() {
 
   document.body.classList.toggle('practice', !!state.practiceMode);
   document.getElementById('practice-toggle').textContent = `Practice: ${state.practiceMode ? 'ON' : 'OFF'}`;
+  document.getElementById('event-label').innerHTML = `${escapeHtml(state.eventName || 'Set event')} · ${(TAX_RATE*100).toFixed(2)}% tax<span class="edit-hint">✎</span>`;
 
   const total = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
   const itemCount = cart.reduce((s, l) => s + l.qty, 0);
@@ -1347,6 +1542,7 @@ function render() {
   // Tracker only shows in-stock-trackable types — exclude Commission since it has null qty
   const list = state.inventory.filter(p => {
     if (p.type === 'Commission') return false;
+    if (state.hiddenSkus.indexOf(p.sku) !== -1) return false;
     if (activeCategory === 'All') return true;
     return p.type === activeCategory;
   });
@@ -1361,9 +1557,9 @@ function render() {
     return `<button class="product ${empty ? 'disabled' : ''} ${lowStock ? 'low-stock' : ''}" data-sku="${p.sku}" ${empty ? 'disabled' : ''}>
       <div>
         <div class="name">${p.name}</div>
-        <div class="price">${money(p.price)}</div>
+        <div class="price">${p.priceOptions ? '$' + Math.min(...p.priceOptions) + '–' + Math.max(...p.priceOptions) : money(p.price)}</div>
       </div>
-      <div class="stock ${empty ? 'empty' : ''}">${stockLabel}${(p.addons || []).length ? ' · add-ons' : ''}</div>
+      <div class="stock ${empty ? 'empty' : ''}">${stockLabel}${state.addonsEnabled && (p.addons || []).length ? ' · add-ons' : ''}</div>
     </button>`;
   }).join('');
   document.getElementById('custom-tile').onclick = openCustomModal;
@@ -1372,7 +1568,9 @@ function render() {
       const sku = btn.dataset.sku;
       const prod = findProduct(sku);
       if (!prod) return;
-      if ((prod.addons || []).length > 0) openAddonModal(prod);
+      if (prod.priceOptions) openPricePick(prod);
+      else if (sku === 'print-5x7') openPrintModal(prod);
+      else if (state.addonsEnabled && (prod.addons || []).length > 0) openAddonModal(prod);
       else addToCart(sku, []);
     };
   });
@@ -1412,7 +1610,7 @@ function toast(msg) {
 /* ---------- Day summary ---------- */
 function showSummary() {
   const sales = _sales();
-  document.getElementById('summary-date').textContent = `${state.date}${state.practiceMode ? ' · PRACTICE MODE' : ''}`;
+  document.getElementById('summary-date').textContent = `${state.eventName ? state.eventName + ' · ' : ''}${state.date} · tax ${(TAX_RATE*100).toFixed(2)}%${state.practiceMode ? ' · PRACTICE MODE' : ''}`;
   const totalCust = sales.reduce((s, x) => s + x.total, 0);
   const tax = sales.reduce((s, x) => s + x.tax, 0);
   const net = sales.reduce((s, x) => s + x.net, 0);
@@ -1429,6 +1627,7 @@ function showSummary() {
     <div class="summary-stat"><span class="label">Cash</span><span class="val">${money(cash)}</span></div>
     <div class="summary-stat"><span class="label">Venmo</span><span class="val">${money(venmo)}</span></div>
     <div class="summary-stat"><span class="label">Card</span><span class="val">${money(card)}</span></div>
+    ${state.practiceMode ? '' : eventTotalHtml(sales)}
   `;
   const list = document.getElementById('summary-list');
   if (sales.length === 0) {
@@ -1436,7 +1635,7 @@ function showSummary() {
   } else {
     list.innerHTML = sales.slice().reverse().map(s =>
       `<div style="border-bottom: 1px solid #eee; padding: 6px 0;">
-        <div><strong>#${s.n}</strong> · ${s.time} · ${money(s.total)} · ${s.method}</div>
+        <div><strong>${saleId(s, s.date || state.date)}</strong> · ${s.time} · ${money(s.total)} · ${s.method}</div>
         <div style="color: var(--muted); font-size: 12px;">${s.items.map(i => `${i.displayName} ×${i.qty}`).join(', ')}</div>
       </div>`
     ).join('');
@@ -1454,7 +1653,8 @@ function exportCSV() {
     sale.items.forEach(item => {
       const addonLabel = item.addons.map(id => ADDONS[id].name).join(' + ') || '—';
       const subtotal = +(item.unitPrice * item.qty).toFixed(2);
-      const lineTax = +(subtotal * TAX_RATE / (1 + TAX_RATE)).toFixed(2);
+      const r = (typeof sale.taxRate === 'number') ? sale.taxRate : TAX_RATE;
+      const lineTax = +(subtotal * r / (1 + r)).toFixed(2);
       const lineNet = +(subtotal - lineTax).toFixed(2);
       rows.push([sale.n, sale.time, item.name, item.type, item.basePrice, addonLabel, item.unitPrice, item.qty, subtotal, lineTax, lineNet, sale.method]);
     });
@@ -1475,38 +1675,301 @@ function downloadCSV(rows, name) {
   URL.revokeObjectURL(url);
 }
 
-/* ---------- Close Day — exports CSV + JSON together ---------- */
+/* ============================================================
+   EVENT SETUP + CLOSE DAY (added 2026-11-06 for ESA Columbus)
+   - Close Day downloads 3 files: Day Report (.txt), Sales CSV, Inventory JSON
+   - Then archives the day in state.closedDays and clears today's sales
+   - Any archived day's files can be re-downloaded from the Close Day screen
+   ============================================================ */
+
+/* ---------- Event setup ---------- */
+function openEventModal() {
+  document.getElementById('event-name-input').value = state.eventName || '';
+  document.getElementById('event-tax-input').value = (TAX_RATE * 100).toFixed(2);
+  document.getElementById('event-addons').checked = !!state.addonsEnabled;
+  openModal('event-modal');
+}
+function saveEventModal() {
+  const name = document.getElementById('event-name-input').value.trim();
+  const pct = parseFloat(document.getElementById('event-tax-input').value);
+  if (isNaN(pct) || pct < 0 || pct > 20) { toast('Tax rate must be 0–20%'); return; }
+  state.eventName = name;
+  state.taxRate = +(pct / 100).toFixed(5);
+  TAX_RATE = state.taxRate;
+  state.addonsEnabled = document.getElementById('event-addons').checked;
+  saveState(); render(); closeModal('event-modal');
+  toast(`Event saved · ${pct.toFixed(2)}% tax`);
+}
+
+/* ---------- Totals helpers ---------- */
+function dayTotals(sales) {
+  const t = { count: sales.length, items: 0, gross: 0, tax: 0, net: 0,
+              Cash: 0, Venmo: 0, Card: 0, nCash: 0, nVenmo: 0, nCard: 0 };
+  sales.forEach(x => {
+    t.gross += x.total; t.tax += x.tax; t.net += x.net;
+    t.items += x.items.reduce((y, l) => y + l.qty, 0);
+    if (t[x.method] != null) { t[x.method] += x.total; t['n' + x.method] += 1; }
+  });
+  ['gross','tax','net','Cash','Venmo','Card'].forEach(k => t[k] = +t[k].toFixed(2));
+  return t;
+}
+function sumTotals(list) {
+  const t = dayTotals([]);
+  list.forEach(d => Object.keys(t).forEach(k => t[k] += d[k]));
+  ['gross','tax','net','Cash','Venmo','Card'].forEach(k => t[k] = +t[k].toFixed(2));
+  return t;
+}
+// Closed days belonging to an event (matched by event name)
+function eventDays(eventName) {
+  return state.closedDays.filter(d => (d.eventName || '') === (eventName || ''));
+}
+// Event-to-date totals = all closed days of this event + the given open sales
+function eventToDate(eventName, openSales) {
+  const days = eventDays(eventName);
+  const parts = days.map(d => dayTotals(d.sales));
+  if (openSales && openSales.length) parts.push(dayTotals(openSales));
+  const dates = new Set(days.map(d => d.date));
+  if (openSales && openSales.length) dates.add(state.date);
+  return { totals: sumTotals(parts), dayCount: dates.size };
+}
+function eventTotalHtml(openSales) {
+  if (!state.eventName) return '';
+  const days = eventDays(state.eventName);
+  if (!days.length) return '';
+  const e = eventToDate(state.eventName, openSales);
+  return `<div class="event-total"><strong>${escapeHtml(state.eventName)} — event to date</strong> (${e.dayCount} day${e.dayCount === 1 ? '' : 's'}, incl. today)<br>
+    Gross ${money(e.totals.gross)} · Tax ${money(e.totals.tax)} · Net ${money(e.totals.net)}<br>
+    Cash ${money(e.totals.Cash)} · Venmo ${money(e.totals.Venmo)} · Card ${money(e.totals.Card)}</div>`;
+}
+
+/* ---------- Archive ---------- */
+function archiveDay(sales, date, auto) {
+  if (!Array.isArray(state.closedDays)) state.closedDays = [];
+  const sameDate = state.closedDays.filter(d => d.date === date).length;
+  const rec = {
+    id: uid(),
+    date: date,
+    part: sameDate + 1,                         // 2+ if the same date is closed more than once
+    eventName: state.eventName || '',
+    taxRate: TAX_RATE,
+    closedAt: new Date().toISOString(),
+    auto: !!auto,                               // true = auto-archived at day rollover (forgot to close)
+    sales: JSON.parse(JSON.stringify(sales)),
+    wanted: JSON.parse(JSON.stringify(state.wantedToday || []))
+  };
+  state.wantedToday = [];
+  state.closedDays.push(rec);
+  return rec;
+}
+
+/* ---------- File builders (all work from an archived day record) ---------- */
+function fileBase(rec) {
+  const slug = (rec.eventName || 'booth').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'booth';
+  return `artbyogden_${rec.date}_${slug}${rec.part > 1 ? '_part' + rec.part : ''}`;
+}
+function buildSalesCSV(rec) {
+  const rows = [['Date','Event','Sale ID','Sale #','Time','Item','Painting Code','Print Version','Type','Add-ons','Qty','Price Paid /unit','Line Total (customer paid)','Tax to Remit (back-calc)','Net Revenue','Payment Method','Custom Item','Sale Total']];
+  rec.sales.forEach(sale => {
+    const r = (typeof sale.taxRate === 'number') ? sale.taxRate : rec.taxRate;
+    sale.items.forEach(item => {
+      const addonLabel = (item.addons || []).map(id => (ADDONS[id] ? ADDONS[id].name : id)).join(' + ');
+      const subtotal = +(item.unitPrice * item.qty).toFixed(2);
+      const lineTax = +(subtotal * r / (1 + r)).toFixed(2);
+      rows.push([rec.date, rec.eventName, saleId(sale, rec.date), sale.n, sale.time, item.name, item.paintingCode || '', item.paintingCode ? (item.version || 'Standard') : '', item.type, addonLabel,
+                 item.qty, item.unitPrice, subtotal, lineTax, +(subtotal - lineTax).toFixed(2), sale.method,
+                 item.custom ? 'yes' : '', sale.total]);
+    });
+  });
+  return rows.map(r => r.map(c => {
+    const v = String(c == null ? '' : c);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }).join(',')).join('\n');
+}
+function buildReport(rec) {
+  const t = dayTotals(rec.sales);
+  const pad = (a, n) => (String(a) + ' '.repeat(n)).slice(0, n);
+  const rpad = (a, n) => (' '.repeat(n) + String(a)).slice(-n);
+  const L = [];
+  const dateLong = new Date(rec.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const evDays = eventDays(rec.eventName).filter(d => d.closedAt <= rec.closedAt);
+  const dayNum = new Set(evDays.map(d => d.date)).size;
+  L.push('ART BY OGDEN LLC — DAY REPORT');
+  L.push('==============================');
+  L.push(`Event:     ${rec.eventName || '(no event name)'}`);
+  L.push(`Date:      ${dateLong}${rec.eventName ? `  (day ${dayNum} of event)` : ''}${rec.part > 1 ? `  [part ${rec.part}]` : ''}`);
+  L.push(`Closed:    ${new Date(rec.closedAt).toLocaleString('en-US')}${rec.auto ? '  (AUTO-ARCHIVED — day was not closed manually)' : ''}`);
+  L.push(`Tax rate:  ${(rec.taxRate * 100).toFixed(2)}% (tax-inclusive prices; tax = gross × rate / (1 + rate))`);
+  L.push('');
+  L.push('TOTALS');
+  L.push('------');
+  L.push(`Sales recorded:          ${t.count}`);
+  L.push(`Items sold:              ${t.items}`);
+  L.push(`Gross (customer paid):   ${rpad(money(t.gross), 10)}`);
+  L.push(`Tax to remit:            ${rpad(money(t.tax), 10)}`);
+  L.push(`Net revenue:             ${rpad(money(t.net), 10)}`);
+  L.push('');
+  L.push('BY PAYMENT METHOD');
+  L.push('-----------------');
+  ['Cash','Venmo','Card'].forEach(m => L.push(`${pad(m, 8)} ${rpad(money(t[m]), 10)}   (${t['n' + m]} sale${t['n' + m] === 1 ? '' : 's'})`));
+  L.push('Reconcile Venmo and Card against the bank/Square statement (source of truth).');
+  L.push('');
+  L.push('ITEMS SOLD — RANKED BY REVENUE');
+  L.push('------------------------------');
+  const agg = {};
+  rec.sales.forEach(s => s.items.forEach(i => {
+    const k = (i.itemLabel || i.displayName || i.name) + (i.custom ? ' [custom]' : '');
+    if (!agg[k]) agg[k] = { qty: 0, rev: 0 };
+    agg[k].qty += i.qty; agg[k].rev += i.unitPrice * i.qty;
+  }));
+  const ranked = Object.entries(agg).sort((a, b) => b[1].rev - a[1].rev);
+  if (!ranked.length) L.push('(no sales)');
+  ranked.forEach(([k, v], idx) => L.push(`${rpad(idx + 1, 2)}. ${pad(k, 40)} ×${pad(v.qty, 4)} ${rpad(money(v.rev), 10)}`));
+  const pc = {}; let uncoded = 0;
+  rec.sales.forEach(s => s.items.forEach(i => {
+    if (i.sku !== 'print-5x7') return;
+    if (!i.paintingCode) { uncoded += i.qty; return; }
+    const k = i.paintingCode + (i.version && i.version !== 'Standard' ? ' (' + i.version + ')' : '');
+    pc[k] = (pc[k] || 0) + i.qty;
+  }));
+  if (Object.keys(pc).length || uncoded) {
+    L.push('');
+    L.push('5x7 PRINTS BY PAINTING (binder code)');
+    L.push('------------------------------------');
+    Object.entries(pc).sort((a, b) => b[1] - a[1]).forEach(([k, q]) => L.push(`${pad(k, 24)} ×${q}`));
+    if (uncoded) L.push(`${pad('(no code entered)', 24)} ×${uncoded}`);
+  }
+  L.push('');
+  L.push('WANTED LOG (requests not filled)');
+  L.push('--------------------------------');
+  const w = rec.wanted || [];
+  if (!w.length) L.push('(none)');
+  w.forEach(x => L.push(`${pad(x.time, 9)} ${x.what}${x.note ? '  — ' + x.note : ''}`));
+  L.push('');
+  L.push('SALES LOG');
+  L.push('---------');
+  if (!rec.sales.length) L.push('(no sales)');
+  rec.sales.forEach(s => {
+    L.push(`${pad(saleId(s, rec.date), 10)} ${pad(s.time, 9)} ${pad(s.method, 6)} ${rpad(money(s.total), 9)}  ${s.items.map(i => `${i.displayName || i.name} ×${i.qty} @ ${money(i.unitPrice)}`).join('; ')}`);
+  });
+  if (rec.eventName) {
+    const parts = evDays.map(d => dayTotals(d.sales));
+    const e = sumTotals(parts);
+    L.push('');
+    L.push(`EVENT TO DATE — ${rec.eventName} (${dayNum} day${dayNum === 1 ? '' : 's'}, through this report)`);
+    L.push('-------------');
+    evDays.forEach(d => { const dt = dayTotals(d.sales); L.push(`${d.date}${d.part > 1 ? ' pt' + d.part : ''}:  gross ${rpad(money(dt.gross), 10)}  tax ${rpad(money(dt.tax), 9)}  net ${rpad(money(dt.net), 10)}  (${dt.count} sales)`); });
+    L.push(`TOTAL:       gross ${rpad(money(e.gross), 10)}  tax ${rpad(money(e.tax), 9)}  net ${rpad(money(e.net), 10)}  (${e.count} sales)`);
+    L.push(`             Cash ${money(e.Cash)} · Venmo ${money(e.Venmo)} · Card ${money(e.Card)}`);
+  }
+  L.push('');
+  L.push('Generated by Art by Ogden Booth App');
+  return L.join('\n');
+}
+function buildInventoryJSON(rec) {
+  return JSON.stringify({
+    exportedAt: rec.closedAt,
+    date: rec.date,
+    event: rec.eventName,
+    taxRate: rec.taxRate,
+    inventory: state.inventory.map(p => ({
+      sku: p.sku, name: p.name, type: p.type,
+      price: p.price, cost: p.cost,
+      onHand: state.inv[p.sku] != null ? state.inv[p.sku] : (p.qty || 0),
+      reorderAt: p.reorderAt, vendor: p.vendor, notes: p.notes
+    })),
+    movements: state.movements,
+    daySummary: dayTotals(rec.sales),
+    wanted: rec.wanted || [],
+    sales: rec.sales
+  }, null, 2);
+}
+
+/* ---------- Downloads ---------- */
+function downloadBlob(content, name, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 15000); // iPad Safari needs the URL alive a bit
+}
+function downloadDayFile(rec, kind) {
+  const base = fileBase(rec);
+  if (kind === 'report') downloadBlob(buildReport(rec), base + '_report.txt', 'text/plain;charset=utf-8');
+  if (kind === 'csv')    downloadBlob(buildSalesCSV(rec), base + '_sales.csv', 'text/csv;charset=utf-8');
+  if (kind === 'json')   downloadBlob(buildInventoryJSON(rec), base + '_inventory.json', 'application/json');
+}
+function downloadAllDayFiles(rec) {
+  // Staggered so iPad Safari doesn't drop the 2nd/3rd download
+  downloadDayFile(rec, 'report');
+  setTimeout(() => downloadDayFile(rec, 'csv'), 1200);
+  setTimeout(() => downloadDayFile(rec, 'json'), 2400);
+}
+
+/* ---------- Close Day UI ---------- */
 function closeDay() {
-  const sales = _sales();
   if (state.practiceMode) { toast('Exit practice mode first'); return; }
-  const label = sales.length === 0 ? 'Close day with no sales?' : `Close day? (${sales.length} sale${sales.length !== 1 ? 's' : ''})`;
-  const sub = `Exports today's sales CSV and updated inventory JSON. Upload the JSON to Claude to sync all your devices.`;
-  confirmAction(label, sub, () => {
-    // 1. Export sales CSV (even if empty, for the record)
-    if (sales.length > 0) exportCSV();
-    // 2. Export inventory JSON
-    const now = new Date().toISOString();
-    const data = {
-      exportedAt: now,
-      date: todayStr(),
-      inventory: state.inventory.map(p => ({
-        sku: p.sku, name: p.name, type: p.type,
-        price: p.price, cost: p.cost,
-        onHand: state.inv[p.sku] != null ? state.inv[p.sku] : (p.qty || 0),
-        reorderAt: p.reorderAt, vendor: p.vendor, notes: p.notes
-      })),
-      movements: state.movements,
-      sales: []  // sales stay in CSV; keep JSON clean for inventory sync
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `art_by_ogden_inventory_${todayStr()}.json`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    state.lastSyncedAt = now;
-    saveState();
-    toast('✓ Day closed — CSV + JSON exported. Upload JSON to Claude!');
+  const sales = _sales();
+  const t = dayTotals(sales);
+  document.getElementById('cd-confirm').style.display = '';
+  document.getElementById('cd-done').style.display = 'none';
+  document.getElementById('cd-sub').textContent = `${state.date} · ${t.count} sale${t.count === 1 ? '' : 's'} · tax ${(TAX_RATE * 100).toFixed(2)}%`;
+  document.getElementById('cd-event-input').value = state.eventName || '';
+  document.getElementById('cd-stats').innerHTML = `
+    <div class="summary-stat"><span class="label">Gross (customer paid)</span><span class="val">${money(t.gross)}</span></div>
+    <div class="summary-stat"><span class="label">Tax to remit</span><span class="val">${money(t.tax)}</span></div>
+    <div class="summary-stat"><span class="label">Net revenue</span><span class="val">${money(t.net)}</span></div>
+    <div class="summary-stat"><span class="label">Cash · Venmo · Card</span><span class="val">${money(t.Cash)} · ${money(t.Venmo)} · ${money(t.Card)}</span></div>
+    <div class="summary-stat"><span class="label">Wanted-log entries</span><span class="val">${(state.wantedToday || []).length}</span></div>
+    ${_cart().length ? '<div class="info-bar info-gold" style="margin-top:8px">⚠ Cart has unpaid items — they are NOT included. Check out or void first.</div>' : ''}`;
+  renderPastDays();
+  openModal('closeday-modal');
+}
+function doCloseDay() {
+  if (state.practiceMode) return;
+  const name = document.getElementById('cd-event-input').value.trim();
+  if (name !== (state.eventName || '')) state.eventName = name;
+  const rec = archiveDay(_sales(), state.date, false);
+  // Clear today's sales (inventory + movements stay). Next sale starts at #1 with a date-stamped ID.
+  _setSales([]);
+  state.lastSyncedAt = rec.closedAt;
+  saveState(); render();
+  downloadAllDayFiles(rec);
+  // Done view
+  const t = dayTotals(rec.sales);
+  document.getElementById('cd-confirm').style.display = 'none';
+  document.getElementById('cd-done').style.display = '';
+  document.getElementById('cd-done-sub').textContent = `${rec.eventName || 'No event'} · ${rec.date} · ${t.count} sales · gross ${money(t.gross)}`;
+  document.getElementById('cd-done-total').innerHTML = eventTotalHtml([]);
+  const files = document.getElementById('cd-done-files');
+  const base = fileBase(rec);
+  files.innerHTML = `
+    <button class="cd-file-btn" data-k="report">📄 Day Report — ${base}_report.txt</button>
+    <button class="cd-file-btn" data-k="csv">📊 Sales CSV — ${base}_sales.csv</button>
+    <button class="cd-file-btn" data-k="json">📦 Inventory JSON — ${base}_inventory.json</button>`;
+  files.querySelectorAll('[data-k]').forEach(b => b.onclick = () => downloadDayFile(rec, b.dataset.k));
+  renderPastDays();
+  toast('✓ Day closed — 3 files downloading');
+}
+function renderPastDays() {
+  const el = document.getElementById('cd-past');
+  const days = state.closedDays.slice().reverse().slice(0, 15);
+  if (!days.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div style="font-weight:700;color:var(--ink2);margin-bottom:4px">Closed days — re-download</div>` +
+    days.map(d => {
+      const t = dayTotals(d.sales);
+      return `<div class="cd-past-row">
+        <div><strong>${d.date}${d.part > 1 ? ' pt' + d.part : ''}</strong> · ${escapeHtml(d.eventName || '—')}${d.auto ? ' <span class="badge b-amber">auto</span>' : ''}<br>
+          <span style="color:var(--ink3)">${t.count} sales · ${money(t.gross)}</span></div>
+        <div class="btns">
+          <button class="btn btn-sm" data-id="${d.id}" data-k="report">Report</button>
+          <button class="btn btn-sm" data-id="${d.id}" data-k="csv">CSV</button>
+          <button class="btn btn-sm" data-id="${d.id}" data-k="json">JSON</button>
+        </div></div>`;
+    }).join('');
+  el.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
+    const rec = state.closedDays.find(d => d.id === b.dataset.id);
+    if (rec) downloadDayFile(rec, b.dataset.k);
   });
 }
 
@@ -1546,7 +2009,7 @@ function undoLastSale() {
     sales.pop();
     // Remove the matching Sale movements from the log
     if (!state.practiceMode) {
-      state.movements = state.movements.filter(m => !(m.type === 'Sale' && m.reason && m.reason.includes(`Sale #${lastSale.n} `)));
+      state.movements = state.movements.filter(m => !(m.type === 'Sale' && m.reason && m.reason.includes(`Sale #${lastSale.n} `) && (!m.date || m.date === (lastSale.date || state.date))));
     }
     saveState(); render(); toast(`Sale #${lastSale.n} restored to cart`);
   };
@@ -1687,7 +2150,7 @@ function renderInventory() {
         : `<input class="inv-input num" type="number" step="1" min="0" data-sku="${p.sku}" data-field="reorderAt" value="${reorderAt != null ? reorderAt : ''}">`;
       const rowDimmed = (onHand === 0 && !isBundle && p.type !== 'Commission') ? 'class="dimmed"' : '';
       h += `<tr ${rowDimmed}>
-        <td><input class="inv-input notes" data-sku="${p.sku}" data-field="name" value="${escapeHtml(p.name)}"></td>
+        <td style="white-space:nowrap">${p.type === 'Commission' ? '' : `<input type="checkbox" class="show-cb" data-show-sku="${p.sku}" title="Show on Tracker at this event" ${state.hiddenSkus.indexOf(p.sku) === -1 ? 'checked' : ''}>`}<input class="inv-input notes" style="width:calc(100% - 28px)" data-sku="${p.sku}" data-field="name" value="${escapeHtml(p.name)}"></td>
         <td><span class="badge ${TC[p.type]||'b-gray'}">${p.type}${isBundle ? ' · bundle' : ''}</span></td>
         <td><input class="inv-input num price" type="number" step="0.01" min="0" data-sku="${p.sku}" data-field="price" value="${p.price != null ? p.price : ''}"></td>
         <td>${isBundle ? '<span style="color:var(--ink3);font-size:11px">—</span>' : `<input class="inv-input num price" type="number" step="0.01" min="0" data-sku="${p.sku}" data-field="cost" value="${p.cost != null ? p.cost : ''}">`}</td>
@@ -1704,6 +2167,14 @@ function renderInventory() {
   // Wire inputs
   tb.querySelectorAll('input[data-sku]').forEach(inp => {
     inp.onchange = () => onInventoryFieldChange(inp);
+  });
+  tb.querySelectorAll('input[data-show-sku]').forEach(cb => {
+    cb.onchange = () => {
+      const sku = cb.dataset.showSku;
+      state.hiddenSkus = state.hiddenSkus.filter(x => x !== sku);
+      if (!cb.checked) state.hiddenSkus.push(sku);
+      saveState(); render(); toast(cb.checked ? 'Shown on Tracker' : 'Hidden from Tracker');
+    };
   });
   tb.querySelectorAll('button[data-remove-sku]').forEach(btn => {
     btn.onclick = () => removeSku(btn.dataset.removeSku);
@@ -2001,6 +2472,8 @@ function renderPlan() {
       el.style.color = 'var(--ink3)';
     }
   }
+  const tr = document.getElementById('plan-tax-rate');
+  if (tr) tr.textContent = (TAX_RATE*100).toFixed(2) + '%' + (state.eventName ? ' (' + state.eventName + ')' : '');
   recomputePlan();
 }
 function recomputePlan() {
@@ -2031,6 +2504,67 @@ document.getElementById('pe-booth').oninput = recomputePlan;
 document.getElementById('pe-other').oninput = recomputePlan;
 
 /* ============================================================
+   PRINT CODE PICKER · PRICE PICKER · WANTED LOG (ESA 2026)
+   ============================================================ */
+let printVersion = 'Standard';
+function openPrintModal(prod) {
+  document.getElementById('print-title').textContent = `${prod.name} · ${money(prod.price)}`;
+  const inp = document.getElementById('print-code');
+  inp.value = ''; document.getElementById('print-code-hint').textContent = '';
+  printVersion = 'Standard';
+  document.querySelectorAll('#print-vers button').forEach(b => b.classList.toggle('on', b.dataset.v === 'Standard'));
+  openModal('print-modal');
+  setTimeout(() => inp.focus(), 100);
+}
+function normCode(v) { return String(v || '').trim().toUpperCase().replace(/\s+/g, ''); }
+document.getElementById('print-code').oninput = (e) => {
+  const c = normCode(e.target.value);
+  document.getElementById('print-code-hint').textContent =
+    !c ? '' : (/^(\d{1,2}[A-I]|NB\d)$/.test(c) ? `Painting ${c}` : 'Unusual code — will save as typed');
+};
+document.querySelectorAll('#print-vers button').forEach(b => {
+  b.onclick = () => { printVersion = b.dataset.v; document.querySelectorAll('#print-vers button').forEach(x => x.classList.toggle('on', x === b)); };
+});
+document.getElementById('print-add').onclick = () => {
+  const c = normCode(document.getElementById('print-code').value);
+  closeModal('print-modal');
+  addToCart('print-5x7', [], c ? { code: c, version: printVersion } : {});
+};
+document.getElementById('print-skip').onclick = () => { closeModal('print-modal'); addToCart('print-5x7', []); };
+document.getElementById('print-code').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('print-add').click(); });
+
+function openPricePick(prod) {
+  document.getElementById('pricepick-title').textContent = prod.name;
+  const box = document.getElementById('pricepick-btns');
+  box.innerHTML = prod.priceOptions.map(v => `<button data-p="${v}">$${v}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { closeModal('pricepick-modal'); addToCart(prod.sku, [], { price: +b.dataset.p }); });
+  openModal('pricepick-modal');
+}
+
+function openWanted() {
+  document.getElementById('wanted-what').value = '';
+  document.getElementById('wanted-note').value = '';
+  renderWantedList();
+  openModal('wanted-modal');
+  setTimeout(() => document.getElementById('wanted-what').focus(), 100);
+}
+function renderWantedList() {
+  const w = state.wantedToday || [];
+  document.getElementById('wanted-list').innerHTML = w.length
+    ? `<div style="font-weight:700;margin-bottom:4px">Today (${w.length})</div>` + w.slice().reverse().map(x => `<div style="padding:3px 0;border-bottom:1px solid #eee">${escapeHtml(x.time)} · ${escapeHtml(x.what)}${x.note ? ' — <span style="color:var(--muted)">' + escapeHtml(x.note) + '</span>' : ''}</div>`).join('')
+    : '<div style="color:var(--muted)">Nothing logged today.</div>';
+}
+document.getElementById('wanted-save').onclick = () => {
+  const what = document.getElementById('wanted-what').value.trim();
+  const note = document.getElementById('wanted-note').value.trim();
+  if (!what) { toast('What did they want?'); return; }
+  if (state.practiceMode) { toast('[Practice] not saved'); closeModal('wanted-modal'); return; }
+  state.wantedToday.push({ id: uid(), date: state.date, time: nowTimeStr(), what, note, event: state.eventName || '' });
+  saveState(); closeModal('wanted-modal'); toast('★ Logged');
+};
+document.getElementById('wanted-btn').onclick = openWanted;
+
+/* ============================================================
    WIRE UP
    ============================================================ */
 document.getElementById('undo-btn').onclick = undoLast;
@@ -2044,6 +2578,12 @@ document.getElementById('reset-btn').onclick = resetDay;
 document.getElementById('practice-toggle').addEventListener('touchend', function(e) { e.preventDefault(); togglePractice(); }, { passive: false });
 document.getElementById('practice-toggle').onclick = togglePractice;
 document.getElementById('undo-sale-btn').onclick = undoLastSale;
+document.getElementById('event-btn').onclick = openEventModal;
+document.getElementById('event-save').onclick = saveEventModal;
+document.querySelectorAll('#event-modal [data-rate]').forEach(b => {
+  b.onclick = () => { document.getElementById('event-tax-input').value = b.dataset.rate; };
+});
+document.getElementById('cd-go').onclick = doCloseDay;
 
 render();
 </script>
