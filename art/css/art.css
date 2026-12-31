@@ -130,3 +130,8 @@ footer{border-top:1px solid var(--line);background:#fff;padding:2rem 0;font-size
   .nav-links .research{margin-left:0}
   .section{padding:3rem 0}
 }
+
+/* gallery additions */
+.card .meta{display:block;font-size:.72rem;color:var(--ochre);margin-top:.2rem}
+.grid.big{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.grid.big .card .im{aspect-ratio:4/3}
